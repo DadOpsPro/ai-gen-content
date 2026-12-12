@@ -42,3 +42,30 @@ Then write the tests.
 After writing:
 - Name 3 plausible regressions (e.g. button submits twice, error message missing, saved value not persisted) and confirm which test would catch each. Add a test for any that would slip through.
 - Output a short coverage table: criterion ID, test name(s), status.
+
+
+
+
+Audit my `/ticket` workflow and my `~\claude` multi-repo setup against the improvements below. Do not break or overwrite anything that already works. Check what is already in place first, then propose the smallest clean changes to fill the gaps.
+
+## Step 1: Inventory current setup
+Read `~/.claude/skills/ticket/SKILL.md`, `reference/flows.md`, `reference/progress-template.md`, `~/.claude/settings.json` (especially hooks and permissions), and the definitions for `verify-change` and `/retro`. Briefly note what already exists for each item below so we don't duplicate or break working behavior.
+
+## Step 2: Design improvements for `/ticket`
+1. **Fast path for small work:** Add a lightweight tier (e.g., small bugfixes, minor tweaks, config changes) with clear entry criteria and an explicit override. Fast path should run: Intake (still enforcing worktree + branch safety) -> smallest fix with repro test -> targeted + local test suite -> single review pass -> gate. Keep the full flow for features, migrations, epics, and risky or cross-cutting changes.
+2. **Local commits per phase:** Change the "keep all changes uncommitted" hard rule so Build, Verify, and Review fixes make small, logical local commits on the ticket's feature branch (matching how the migration flow already works). Keep the strict boundary that you never push, open an MR, merge, or advance Jira to Dev Complete without my explicit go.
+3. **Move hard rules into deterministic hooks:** Identify which hard rules in `SKILL.md` should move to `~/.claude/settings.json` hooks:
+   - `PreToolUse` hooks to block `git push`, commits directly on `main` or release branches, and AWS/infra mutations unless explicitly overridden.
+   - `PostToolUse` or `Stop` hooks where deterministic checks fit (e.g., reminding or verifying `PROGRESS.md` was updated before stopping).
+   Keep `SKILL.md` focused on judgment calls and phase routing, not safety locks.
+4. **Right-size subagents in Verify:** Review `verify-change` and the review phases. Keep fresh-context subagents where independent objectivity matters (`code-review-spec`, `appsec-review`, `parity-checker`), and recommend collapsing purely mechanical steps (lint, typecheck, running test suites) into deterministic scripts or commands rather than separate agents re-reading the same diff.
+5. **Prevent `SKILL.md` bloat in `/retro`:** Update `/retro` so Friction items are triaged first into repo-level fixes (a concise rule in the target repo's `CLAUDE.md`, a faster targeted test command, a fixture, or a linter rule) instead of automatically adding more paragraphs to `SKILL.md`.
+6. **Pre-ticket exploration boundary:** Make sure Assist mode or a lightweight read-only spike convention clearly covers codebase research, impact analysis, and sizing before a ticket is started, without touching Jira or creating worktrees.
+
+## Step 3: Design improvements for the `~\claude` multi-repo hub
+1. **Explicit repo context loading:** Because sessions launch from `~\claude` instead of inside each repo, update Intake to explicitly read the target repo's `CLAUDE.md` and `.claude/rules/` (if present) alongside its glossary, and record any repo-specific test/lint commands in `PROGRESS.md`.
+2. **Worktree working directory for subagents:** Ensure Build, Verify, and Review subagents run with the target worktree path as their working directory so git commands, test runners, and repo-local rules resolve cleanly.
+3. **Personal vs. team boundary:** Flag which skills, hooks, or conventions are personal workflow glue (keep in `~/.claude/` and `~\claude`) versus repo/team conventions that should live inside each repo's `CLAUDE.md` or a future shared Claude Code plugin.
+
+## Step 4: Propose before editing
+Give me a concise table with columns: Area, Current state, Proposed change, Files touched. Keep the plan minimal and reversible. Do not edit any files, skills, or `settings.json` until I approve which items to apply. Once I approve, apply only those items and show me the diff.
