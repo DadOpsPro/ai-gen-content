@@ -69,3 +69,13 @@ Read `~/.claude/skills/ticket/SKILL.md`, `reference/flows.md`, `reference/progre
 
 ## Step 4: Propose before editing
 Give me a concise table with columns: Area, Current state, Proposed change, Files touched. Keep the plan minimal and reversible. Do not edit any files, skills, or `settings.json` until I approve which items to apply. Once I approve, apply only those items and show me the diff.
+
+
+
+Apply 1, 2, 3a, 3b, 3c, 3d, 4, 5, 6, 7, 8 in your suggested order, plus fix the claude\work vs claude\wt drift in hard-rules.md. Four tweaks before you edit:
+- 3a: Drop the .allow<action> flag file—hard-block git push (I'll push myself) and also block staging/committing any .claude/ paths. Leave the override line out of 3d.
+- 3b: Scope strictly to aws, terraform, and cdk commands so normal bash commands don't false-positive.
+- 3c: Only fire when an active /ticket tracker exists for the modified worktree, not in general sessions.
+- 4: Write verify-mechanical as a Node .js script like the hooks instead of .sh.
+- 8: Skip EnterWorktree; stick with absolute paths, git -C <wt>, and instructing subagents to read <wt>\CLAUDE.md.
+Show the diff when done.
